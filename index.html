@@ -147,7 +147,7 @@ function tick(force){
   if(force||last!==key){last=key;
    const card=left>0?`<div class="n">${left}</div><div class="l">хоног үлдсэн</div>`:left===0?`<div class="n sm">Сүүлийн</div><div class="l">өдөр!</div>`:`<div class="n sm">🎉</div><div class="l">Шалгалт дууслаа</div>`;
    document.getElementById('main').innerHTML=`<div class="ex"><span class="state"><span class="dot"></span>Шалгалтын долоо хоног</span>
-    <div class="em" aria-hidden="true">🎓</div><div class="big">Шалгалтад тань амжилт хүсье!</div></div>
+    <div class="em" aria-hidden="true">🎓</div><div class="big">Улирлын шалгалтад тань амжилт хүсье!</div></div>
     <div class="stu">${card}<div class="bar"><i style="width:${f}%"></i></div></div>`;
    document.getElementById('prog').style.display='none';
    document.getElementById('tl').style.display='none';}
