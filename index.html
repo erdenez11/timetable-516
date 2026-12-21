@@ -69,6 +69,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .set label{display:flex;flex-direction:column;gap:4px;font-weight:600}
 .set input,.set select{font:inherit;padding:6px 8px;border:1px solid #CDD3DE;border-radius:6px}
 .set p{margin:0;color:#5A6378;font-size:12px}
+.screen.exam{grid-template-rows:auto 1fr}
+.ex{display:flex;flex-direction:column;align-items:flex-start;gap:2.2vh}
+.ex .em{font-size:clamp(56px,13vh,170px);line-height:1}
+.stu .n.sm{font-size:clamp(40px,9vh,120px);line-height:1.1}
+@media (prefers-reduced-motion:no-preference){.ex .em{animation:fl 3s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-1.2vh)}}}
+.ex .big{font-size:clamp(36px,9vh,128px);font-weight:900;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;max-width:14ch}
 .fs{font:inherit;font-weight:700;padding:8px;border:0;border-radius:6px;background:#1B2238;color:#fff;cursor:pointer}
 </style>
 </head>
@@ -84,6 +90,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <button class="gear" id="gear" aria-label="Тохиргоо" aria-expanded="false">⚙</button>
 <div class="set" id="set">
+ <label>Дэлгэцийн горим <select id="vm"><option value="exam">Шалгалтын долоо хоног</option><option value="class">Хичээлийн хуваарь</option></select></label>
+ <label>Шалгалт эхэлсэн өдөр <input type="date" id="es"></label>
+ <label>Шалгалт дуусах өдөр <input type="date" id="ee"></label>
  <label>Семестр эхэлсэн өдөр <input type="date" id="sd"></label>
  <label>Долоо хоног <select id="pm"><option value="auto">Автоматаар</option><option value="O">Сондгой</option><option value="E">Тэгш</option></select></label>
  <p>1-р долоо хоногийг сондгой гэж тооцно. Улаанбаатарын цагаар.</p>
@@ -103,6 +112,15 @@ let start=store.get('start','2026-09-01'),mode=store.get('mode','auto');
 const sd=document.getElementById('sd'),pm=document.getElementById('pm');sd.value=start;pm.value=mode;
 sd.onchange=()=>{if(sd.value){start=sd.value;store.set('start',start);tick(true)}};
 pm.onchange=()=>{mode=pm.value;store.set('mode',mode);tick(true)};
+// Шалгалтын горим: анхдагч нь "exam". ?view=class гэж URL-д нэмбэл хуваарь руу шилжинэ.
+let view=new URLSearchParams(location.search).get('view')||store.get('view','exam');
+const vm=document.getElementById('vm');vm.value=view;
+vm.onchange=()=>{view=vm.value;store.set('view',view);last='';tick(true)};
+let exS=store.get('exS','2026-12-21'),exE=store.get('exE','2026-12-25');
+const es=document.getElementById('es'),ee=document.getElementById('ee');es.value=exS;ee.value=exE;
+es.onchange=()=>{if(es.value){exS=es.value;store.set('exS',exS);last='';tick(true)}};
+ee.onchange=()=>{if(ee.value){exE=ee.value;store.set('exE',exE);last='';tick(true)}};
+const dnum=v=>Date.UTC(...v.split('-').map((x,i)=>i===1?x-1:+x))/864e5;
 const gear=document.getElementById('gear'),setp=document.getElementById('set');
 gear.onclick=()=>{const o=setp.classList.toggle('open');gear.setAttribute('aria-expanded',o)};
 document.getElementById('fs').onclick=()=>{const e=document.documentElement;(e.requestFullscreen||e.webkitRequestFullscreen||function(){}).call(e)};
@@ -120,6 +138,22 @@ let last='';
 function tick(force){
  const n=ub(),par=parity(n.day);
  document.getElementById('clk').textContent=hm(n.min);
+ const scrE=document.getElementById('scr');
+ if(view==='exam'){
+  scrE.classList.add('exam');scrE.style.setProperty('--a1','var(--free)');scrE.style.setProperty('--a2','var(--free2)');
+  document.getElementById('dt').textContent=`${DN[n.wd]}, ${n.mo}-р сарын ${n.d} · Шалгалтын 7 хоног`;
+  const e0=dnum(exS),e1=dnum(exE),left=e1-n.day,f=Math.max(0,Math.min(100,(n.day-e0+1)/(e1-e0+1)*100));
+  const key='x'+left+exS+exE;
+  if(force||last!==key){last=key;
+   const card=left>0?`<div class="n">${left}</div><div class="l">хоног үлдсэн</div>`:left===0?`<div class="n sm">Сүүлийн</div><div class="l">өдөр!</div>`:`<div class="n sm">🎉</div><div class="l">Шалгалт дууслаа</div>`;
+   document.getElementById('main').innerHTML=`<div class="ex"><span class="state"><span class="dot"></span>Шалгалтын долоо хоног</span>
+    <div class="em" aria-hidden="true">🎓</div><div class="big">Шалгалтад тань амжилт хүсье!</div></div>
+    <div class="stu">${card}<div class="bar"><i style="width:${f}%"></i></div></div>`;
+   document.getElementById('prog').style.display='none';
+   document.getElementById('tl').style.display='none';}
+  return;
+ }
+ scrE.classList.remove('exam');document.getElementById('tl').style.display='';
  document.getElementById('dt').textContent=`${DN[n.wd]}, ${n.mo}-р сарын ${n.d} · ${par==='O'?'Сондгой':'Тэгш'} 7 хоног`;
  const S=(n.wd>=1&&n.wd<=5)?sessions(n.wd,par):[];
  const cur=S.find(s=>n.min>=s.start&&n.min<s.end);
